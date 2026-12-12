@@ -76,6 +76,46 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         _favorisInviteur.value = emptyList()
     }
 
+
+    // Retourne null si ça réussit, sinon le message d'erreur
+    suspend fun modifierCompte(
+        nouveauNom: String,
+        nouveauMotDePasse: String?,
+        nouvellePhoto: String?
+    ): String? {
+        val actuel = _utilisateurConnecte.value ?: return "Non connecté"
+        val nom = nouveauNom.trim()
+        if (nom.isBlank()) return "Le nom d'utilisateur est obligatoire"
+
+        if (nom != actuel.nomUtilisateur && utilisateurDao.parNom(nom) != null) {
+            return "Ce nom d'utilisateur existe déjà"
+        }
+
+        val hash: String
+        val sel: String
+        if (nouveauMotDePasse.isNullOrEmpty()) {
+            // Mot de passe inchangé
+            hash = actuel.motDePasseHash
+            sel = actuel.sel
+        } else {
+            // Nouveau mot de passe : nouveau sel et nouveau hash
+            sel = Securite.nouveauSel()
+            hash = Securite.hacher(nouveauMotDePasse, sel)
+        }
+
+        utilisateurDao.modifier(
+            actuel.copy(
+                nomUtilisateur = nom,
+                motDePasseHash = hash,
+                sel = sel,
+                photoUri = nouvellePhoto ?: actuel.photoUri
+            )
+        )
+        _utilisateurConnecte.value = utilisateurDao.parId(actuel.id)
+        return null
+    }
+
+
     // Un invité ne peut jamais enregistrer de favori
     fun ajouterFavori(
         deviseSource: String,
@@ -95,6 +135,16 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                     montantCible = montantCible
                 )
             )
+        }
+    }
+
+
+    // Seul un utilisateur peut supprimer ses propres favoris
+    fun supprimerFavori(favori: Favori) {
+        val u = _utilisateurConnecte.value ?: return
+        if (u.role != Role.USER || favori.userId != u.id) return
+        viewModelScope.launch {
+            favoriDao.supprimer(favori)
         }
     }
 

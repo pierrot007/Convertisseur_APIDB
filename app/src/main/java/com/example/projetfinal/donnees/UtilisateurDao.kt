@@ -7,6 +7,9 @@ interface UtilisateurDao {
     @Insert
     suspend fun inserer(utilisateur: Utilisateur): Long
 
+    @Update
+    suspend fun modifier(utilisateur: Utilisateur): Int
+
     @Query("SELECT * FROM utilisateur WHERE nomUtilisateur = :nom LIMIT 1")
     suspend fun parNom(nom: String): Utilisateur?
 
