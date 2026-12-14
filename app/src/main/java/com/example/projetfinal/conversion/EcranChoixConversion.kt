@@ -11,6 +11,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -34,8 +35,13 @@ fun EcranChoixConversion(
     var devises by remember { mutableStateOf<List<DeviseInfo>>(emptyList()) }
     var chargement by remember { mutableStateOf(true) }
     var erreur by remember { mutableStateOf<String?>(null) }
-    var source by remember { mutableStateOf<DeviseInfo?>(null) }
-    var cible by remember { mutableStateOf<DeviseInfo?>(null) }
+
+    // On sauvegarde les codes (String), pas les objets : ils survivent à la rotation
+    var codeSource by rememberSaveable { mutableStateOf<String?>(null) }
+    var codeCible by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val source = devises.find { it.code == codeSource }
+    val cible = devises.find { it.code == codeCible }
 
     LaunchedEffect(Unit) {
         try {
@@ -46,7 +52,7 @@ fun EcranChoixConversion(
         chargement = false
     }
 
-    val memeDevise = source != null && cible != null && source?.code == cible?.code
+    val memeDevise = codeSource != null && codeSource == codeCible
 
     Column(
         modifier = Modifier
@@ -72,7 +78,7 @@ fun EcranChoixConversion(
                     titre = "Je détiens quelle devise ?",
                     devises = devises,
                     selection = source,
-                    onChoix = { source = it },
+                    onChoix = { codeSource = it.code },
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.height(12.dp))
@@ -80,7 +86,7 @@ fun EcranChoixConversion(
                     titre = "Je souhaite recevoir quelle devise ?",
                     devises = devises,
                     selection = cible,
-                    onChoix = { cible = it },
+                    onChoix = { codeCible = it.code },
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -95,11 +101,11 @@ fun EcranChoixConversion(
 
         Button(
             onClick = {
-                val s = source
-                val c = cible
-                if (s != null && c != null) onContinuer(s.code, c.code)
+                val s = codeSource
+                val c = codeCible
+                if (s != null && c != null) onContinuer(s, c)
             },
-            enabled = source != null && cible != null && !memeDevise,
+            enabled = codeSource != null && codeCible != null && !memeDevise,
             modifier = Modifier.fillMaxWidth().height(52.dp)
         ) {
             Text("Continuer")

@@ -16,6 +16,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,16 +45,16 @@ fun EcranCompte(
     val utilisateur by viewModel.utilisateurConnecte.collectAsState()
     val fond = utilisateur?.role?.let(::couleurPourRole) ?: Color.Black
 
-    var nom by remember(utilisateur?.id) { mutableStateOf(utilisateur?.nomUtilisateur ?: "") }
+    var nom by rememberSaveable { mutableStateOf(utilisateur?.nomUtilisateur ?: "") }
+    var photoChoisie by rememberSaveable { mutableStateOf<String?>(null) }
     var nouveauMdp by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
-    var photoChoisie by remember { mutableStateOf<Uri?>(null) }
     var erreur by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
 
     val choisirPhoto = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
-    ) { uri -> if (uri != null) photoChoisie = uri }
+    ) { uri -> if (uri != null) photoChoisie = uri.toString() }
 
     // Le mot de passe n'est modifié que si l'un des deux champs est rempli
     val mdpModifie = nouveauMdp.isNotEmpty() || confirmation.isNotEmpty()
@@ -65,9 +66,9 @@ fun EcranCompte(
             erreur = null
             message = null
 
-            val nouvellePhoto = photoChoisie?.let { uri ->
+            val nouvellePhoto = photoChoisie?.let { texte ->
                 withContext(Dispatchers.IO) {
-                    copierPhotoDansAppli(context, uri, "photo_${System.currentTimeMillis()}.jpg")
+                    copierPhotoDansAppli(context, Uri.parse(texte), "photo_${System.currentTimeMillis()}.jpg")
                 }
             }
 

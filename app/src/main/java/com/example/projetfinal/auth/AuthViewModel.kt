@@ -8,8 +8,14 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
-class AuthViewModel(application: Application) : AndroidViewModel(application) {
-    private val db = AppDatabase.obtenir(application)
+class AuthViewModel(
+    application: Application,
+    db: AppDatabase
+) : AndroidViewModel(application) {
+
+    // Constructeur utilisé par l'application (viewModel() a besoin de celui-ci)
+    constructor(application: Application) : this(application, AppDatabase.obtenir(application))
+
     private val utilisateurDao = db.utilisateurDao()
     private val favoriDao = db.favoriDao()
 

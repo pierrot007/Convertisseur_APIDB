@@ -25,6 +25,7 @@ import com.example.projetfinal.auth.AuthViewModel
 import com.example.projetfinal.auth.couleurPourRole
 import com.example.projetfinal.auth.formaterDate
 import com.example.projetfinal.donnees.Role
+import androidx.compose.runtime.saveable.rememberSaveable
 
 @Composable
 fun EcranMontant(
@@ -39,7 +40,7 @@ fun EcranMontant(
 
     var source by remember { mutableStateOf<DeviseInfo?>(null) }
     var cible by remember { mutableStateOf<DeviseInfo?>(null) }
-    var montant by remember { mutableStateOf("") }
+    var montant by rememberSaveable { mutableStateOf("") }
     var erreur by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
 

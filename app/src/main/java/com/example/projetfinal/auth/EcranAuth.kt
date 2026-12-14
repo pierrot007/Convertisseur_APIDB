@@ -1,6 +1,5 @@
 package com.example.projetfinal.auth
 
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -11,9 +10,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,26 +26,27 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import kotlinx.coroutines.launch
-import androidx.compose.material3.RadioButton
 import com.example.projetfinal.donnees.Role
+import kotlinx.coroutines.launch
 
 @Composable
 fun EcranAuth(viewModel: AuthViewModel, onSucces: () -> Unit) {
-    var inscription by remember { mutableStateOf(false) }
-    var nom by remember { mutableStateOf("") }
+    // Ces valeurs survivent à la rotation de l'écran
+    var inscription by rememberSaveable { mutableStateOf(false) }
+    var nom by rememberSaveable { mutableStateOf("") }
+    var role by rememberSaveable { mutableStateOf(Role.USER) }
+    var nomInviteur by rememberSaveable { mutableStateOf("") }
+    var photoUri by rememberSaveable { mutableStateOf<String?>(null) }
+
+    // Le mot de passe n'est pas sauvegardé (il ne doit pas être stocké dans le Bundle système)
     var motDePasse by remember { mutableStateOf("") }
-    var photoUri by remember { mutableStateOf<Uri?>(null) }
     var erreur by remember { mutableStateOf<String?>(null) }
+
     val scope = rememberCoroutineScope()
 
     val choisirPhoto = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
-    ) { uri -> photoUri = uri }
-
-
-    var role by remember { mutableStateOf(Role.USER) }
-    var nomInviteur by remember { mutableStateOf("") }
+    ) { uri -> photoUri = uri?.toString() }
 
     Box(
         modifier = Modifier
@@ -65,6 +67,7 @@ fun EcranAuth(viewModel: AuthViewModel, onSucces: () -> Unit) {
             )
             Spacer(Modifier.height(16.dp))
 
+            // Photo de profil (inscription seulement)
             if (inscription) {
                 Box(
                     modifier = Modifier
@@ -101,11 +104,8 @@ fun EcranAuth(viewModel: AuthViewModel, onSucces: () -> Unit) {
             )
             Spacer(Modifier.height(8.dp))
 
-
-
-
+            // Type de compte (inscription seulement)
             if (inscription) {
-                Spacer(Modifier.height(8.dp))
                 Text("Type de compte", color = Color.White)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     RadioButton(selected = role == Role.USER, onClick = { role = Role.USER })
@@ -123,9 +123,8 @@ fun EcranAuth(viewModel: AuthViewModel, onSucces: () -> Unit) {
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
+                Spacer(Modifier.height(8.dp))
             }
-
-
 
             OutlinedTextField(
                 value = motDePasse,
@@ -147,7 +146,7 @@ fun EcranAuth(viewModel: AuthViewModel, onSucces: () -> Unit) {
                 onClick = {
                     scope.launch {
                         erreur = if (inscription) {
-                            viewModel.inscrire(nom.trim(), motDePasse, photoUri?.toString(), role, nomInviteur)
+                            viewModel.inscrire(nom.trim(), motDePasse, photoUri, role, nomInviteur)
                         } else {
                             viewModel.connecter(nom.trim(), motDePasse)
                         }
