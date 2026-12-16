@@ -24,6 +24,9 @@ interface FrankfurterApi {
 }
 
 // 3. Instance unique du client réseau avec la bonne URL (api.frankfurter.dev/)
+
+
+//https://api.frankfurter.dev/v2/rates?base=CAD
 object RetrofitClient {
     val api: FrankfurterApi by lazy {
         Retrofit.Builder()

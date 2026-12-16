@@ -1,9 +1,5 @@
 package com.example.projetfinal.auth
 
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -22,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -30,9 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.projetfinal.donnees.Role
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @Composable
 fun EcranCompte(
@@ -40,21 +33,18 @@ fun EcranCompte(
     onDeconnexion: () -> Unit,
     onRetour: () -> Unit
 ) {
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val utilisateur by viewModel.utilisateurConnecte.collectAsState()
     val fond = utilisateur?.role?.let(::couleurPourRole) ?: Color.Black
 
-    var nom by rememberSaveable { mutableStateOf(utilisateur?.nomUtilisateur ?: "") }
-    var photoChoisie by rememberSaveable { mutableStateOf<String?>(null) }
+    var nom by rememberSaveable(utilisateur?.id) { mutableStateOf(utilisateur?.nomUtilisateur ?: "") }
     var nouveauMdp by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
+    // Chemin de la nouvelle photo (déjà copiée dans l'app par le sélecteur)
+    var photoChoisie by rememberSaveable { mutableStateOf<String?>(null) }
+    var showSelecteur by rememberSaveable { mutableStateOf(false) }
     var erreur by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
-
-    val choisirPhoto = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia()
-    ) { uri -> if (uri != null) photoChoisie = uri.toString() }
 
     // Le mot de passe n'est modifié que si l'un des deux champs est rempli
     val mdpModifie = nouveauMdp.isNotEmpty() || confirmation.isNotEmpty()
@@ -66,16 +56,10 @@ fun EcranCompte(
             erreur = null
             message = null
 
-            val nouvellePhoto = photoChoisie?.let { texte ->
-                withContext(Dispatchers.IO) {
-                    copierPhotoDansAppli(context, Uri.parse(texte), "photo_${System.currentTimeMillis()}.jpg")
-                }
-            }
-
             val resultat = viewModel.modifierCompte(
                 nouveauNom = nom,
                 nouveauMotDePasse = if (nouveauMdp.isNotEmpty()) nouveauMdp else null,
-                nouvellePhoto = nouvellePhoto
+                nouvellePhoto = photoChoisie
             )
 
             if (resultat != null) {
@@ -106,14 +90,10 @@ fun EcranCompte(
                 .size(120.dp)
                 .clip(CircleShape)
                 .background(Color.White.copy(alpha = 0.2f))
-                .clickable {
-                    choisirPhoto.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                    )
-                },
+                .clickable { showSelecteur = true },
             contentAlignment = Alignment.Center
         ) {
-            val affichee: Any? = photoChoisie ?: utilisateur?.photoUri
+            val affichee = photoChoisie ?: utilisateur?.photoUri
             if (affichee != null) {
                 AsyncImage(
                     model = affichee,
@@ -130,7 +110,7 @@ fun EcranCompte(
             }
         }
         Text(
-            "Touchez la photo pour la changer",
+            "Touchez la photo pour la changer (galerie ou caméra)",
             fontSize = 12.sp,
             color = Color.White.copy(alpha = 0.7f)
         )
@@ -217,5 +197,11 @@ fun EcranCompte(
         OutlinedButton(onClick = onRetour, modifier = Modifier.fillMaxWidth()) {
             Text("Retour")
         }
+
+        SelecteurPhoto(
+            ouvert = showSelecteur,
+            onFermer = { showSelecteur = false },
+            onPhotoChoisie = { photoChoisie = it }
+        )
     }
 }

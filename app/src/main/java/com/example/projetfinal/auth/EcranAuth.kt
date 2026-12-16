@@ -1,8 +1,5 @@
 package com.example.projetfinal.auth
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -31,22 +28,19 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun EcranAuth(viewModel: AuthViewModel, onSucces: () -> Unit) {
-    // Ces valeurs survivent à la rotation de l'écran
+    // Valeurs qui survivent à la rotation
     var inscription by rememberSaveable { mutableStateOf(false) }
     var nom by rememberSaveable { mutableStateOf("") }
     var role by rememberSaveable { mutableStateOf(Role.USER) }
     var nomInviteur by rememberSaveable { mutableStateOf("") }
     var photoUri by rememberSaveable { mutableStateOf<String?>(null) }
+    var showSelecteur by rememberSaveable { mutableStateOf(false) }
 
-    // Le mot de passe n'est pas sauvegardé (il ne doit pas être stocké dans le Bundle système)
+    // Mot de passe non sauvegardé (ne doit pas être stocké dans le Bundle système)
     var motDePasse by remember { mutableStateOf("") }
     var erreur by remember { mutableStateOf<String?>(null) }
 
     val scope = rememberCoroutineScope()
-
-    val choisirPhoto = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia()
-    ) { uri -> photoUri = uri?.toString() }
 
     Box(
         modifier = Modifier
@@ -74,11 +68,7 @@ fun EcranAuth(viewModel: AuthViewModel, onSucces: () -> Unit) {
                         .size(96.dp)
                         .clip(CircleShape)
                         .background(Color.White.copy(alpha = 0.15f))
-                        .clickable {
-                            choisirPhoto.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        },
+                        .clickable { showSelecteur = true },
                     contentAlignment = Alignment.Center
                 ) {
                     if (photoUri != null) {
@@ -92,6 +82,11 @@ fun EcranAuth(viewModel: AuthViewModel, onSucces: () -> Unit) {
                         Text("Photo", color = Color.White)
                     }
                 }
+                Text(
+                    "Touchez pour choisir ou prendre une photo",
+                    fontSize = 11.sp,
+                    color = Color.White.copy(alpha = 0.6f)
+                )
                 Spacer(Modifier.height(16.dp))
             }
 
@@ -165,5 +160,11 @@ fun EcranAuth(viewModel: AuthViewModel, onSucces: () -> Unit) {
                 )
             }
         }
+
+        SelecteurPhoto(
+            ouvert = showSelecteur,
+            onFermer = { showSelecteur = false },
+            onPhotoChoisie = { photoUri = it }
+        )
     }
 }
